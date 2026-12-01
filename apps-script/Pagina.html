@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <style>
+    :root { --fundo: #f5f6f8; --sup: #fff; --texto: #1d2330; --suave: #555e70; --borda: #d9dde5; --verde: #17653a; --topo: #14532d; --erro: #b3261e; --erro-fundo: #fdecea; --aviso: #7c2d12; --aviso-fundo: #ffedd5; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--fundo); color: var(--texto); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+    header { background: var(--topo); color: #fff; padding: 10px 16px; }
+    header strong { font-size: 1.1rem; }
+    header span { display: block; font-size: .8rem; opacity: .9; }
+    main { max-width: 720px; margin: 0 auto; padding: 12px 16px 40px; }
+    .faixa { margin: 0 0 12px; padding: 10px 12px; background: var(--aviso-fundo); border: 1px solid #c2410c; border-radius: 10px; color: var(--aviso); font-size: .9rem; }
+    .campo { width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--borda); border-radius: 10px; font: inherit; background: #fff; }
+    label { display: block; margin: 10px 0 4px; font-weight: 600; font-size: .9rem; }
+    .botao { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 14px; border: 1px solid var(--verde); border-radius: 10px; background: var(--verde); color: #fff; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
+    .botao.sec { background: #fff; color: var(--verde); }
+    .botao:disabled { opacity: .6; }
+    .acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    ul { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+    .item { display: block; width: 100%; text-align: left; padding: 10px 12px; background: var(--sup); border: 1px solid var(--borda); border-radius: 10px; font: inherit; color: inherit; cursor: pointer; }
+    .item small { display: block; color: var(--suave); }
+    .bloco { margin-top: 12px; padding: 12px; background: var(--sup); border: 1px solid var(--borda); border-radius: 10px; }
+    .bloco h3 { margin: 0 0 6px; font-size: 1rem; }
+    .alerta { border-color: var(--erro); background: var(--erro-fundo); }
+    .alerta h3 { color: var(--erro); }
+    .sangue { font-size: 1.6rem; font-weight: 700; }
+    .contato { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--borda); }
+    .contato:first-of-type { border-top: 0; }
+    .linha { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .linha label { margin-top: 0; }
+    .msg { margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: #e1f1e7; color: var(--verde); }
+    .msg.erro { background: var(--erro-fundo); color: var(--erro); }
+    .voltar { background: none; border: 0; padding: 8px 0; color: var(--verde); font: inherit; font-weight: 600; cursor: pointer; }
+    .oculto { display: none !important; }
+  </style>
+</head>
+<body>
+  <header><strong>SaúdeSPX · página reserva</strong><span id="quem">Carregando…</span></header>
+  <main id="app"><p>Carregando…</p></main>
+
+  <script>
+    var estado = { dados: null, termo: '' };
+    var TURNOS = ['T1', 'T2', 'T3', 'T4'];
+    var SANGUES = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
+    var app = document.getElementById('app');
+
+    function esc(t) {
+      return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
+    }
+    function norm(t) { return String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim(); }
+    function podeEditar() { return estado.dados && (estado.dados.nivel === 'edicao' || estado.dados.nivel === 'responsavel'); }
+    function quando(iso) { return iso ? new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : 'sem data'; }
+    function opcoes(lista, atual, vazio) {
+      return '<option value="">' + esc(vazio) + '</option>' + lista.map(function (v) {
+        return '<option' + (v === atual ? ' selected' : '') + '>' + esc(v) + '</option>';
+      }).join('');
+    }
+
+    function faixa() {
+      return '<p class="faixa">Use esta página só quando o sistema estiver fora do ar. Dados da cópia de ' + esc(quando(estado.dados.copiaEm)) +
+        '. O que for cadastrado ou editado aqui vai para a revisão de um responsável antes de entrar no sistema.' +
+        (estado.dados.minhasAguardando ? ' Você tem ' + estado.dados.minhasAguardando + ' envio(s) esperando o sistema voltar.' : '') + '</p>';
+    }
+
+    function telaLista() {
+      var termo = norm(estado.termo);
+      var lista = estado.dados.colaboradores.filter(function (c) { return !termo || norm(c.nome).indexOf(termo) >= 0; });
+      app.innerHTML = faixa() +
+        '<label for="busca">Buscar colaborador</label><input id="busca" class="campo" type="search" placeholder="Digite parte do nome" value="' + esc(estado.termo) + '">' +
+        (podeEditar() ? '<div class="acoes"><button class="botao sec" id="novo" type="button">Novo colaborador</button></div>' : '') +
+        '<p><small>' + lista.length + ' de ' + estado.dados.colaboradores.length + ' colaboradores</small></p>' +
+        '<ul>' + lista.map(function (c) {
+          return '<li><button class="item" type="button" data-id="' + c.id_colaborador + '"><strong>' + esc(c.nome) + '</strong><small>' +
+            esc(c.turno ? 'Turno ' + c.turno : 'Sem turno') + ' · ' + esc(c.lider ? 'Líder: ' + c.lider : 'Sem líder') + '</small></button></li>';
+        }).join('') + '</ul>';
+      var busca = document.getElementById('busca');
+      busca.addEventListener('input', function () { estado.termo = busca.value; telaLista(); document.getElementById('busca').focus(); });
+      app.querySelectorAll('[data-id]').forEach(function (b) { b.addEventListener('click', function () { telaFicha(Number(b.dataset.id)); }); });
+      var novo = document.getElementById('novo');
+      if (novo) novo.addEventListener('click', function () { telaForm(null); });
+    }
+
+    function acharColaborador(id) {
+      return estado.dados.colaboradores.filter(function (c) { return c.id_colaborador === id; })[0];
+    }
+
+    function telaFicha(id) {
+      var c = acharColaborador(id);
+      var contatos = (c.contatos || []).map(function (k) {
+        var digitos = String(k.telefone).replace(/\D/g, '');
+        return '<div class="contato"><span><strong>' + esc(k.nome) + '</strong><br>' + esc(k.telefone) + '</span>' +
+          '<a class="botao sec" href="tel:' + esc(digitos) + '">Ligar</a></div>';
+      }).join('');
+      app.innerHTML = '<button class="voltar" id="voltar" type="button">← Voltar</button>' +
+        '<h2>' + esc(c.nome) + '</h2><p><small>' + esc(c.turno ? 'Turno ' + c.turno : 'Sem turno') + ' · ' + esc(c.lider ? 'Líder: ' + c.lider : 'Sem líder') + '</small></p>' +
+        '<div class="bloco"><h3>Tipo sanguíneo</h3><span class="sangue">' + esc(c.tipo_sanguineo || 'Não informado') + '</span></div>' +
+        (c.alergia_remedio
+          ? '<div class="bloco alerta"><h3>Alergia a remédio</h3><strong>' + esc(c.alergia_qual) + '</strong></div>'
+          : '<div class="bloco"><h3>Alergia a remédio</h3>Não</div>') +
+        '<div class="bloco"><h3>Comorbidades</h3>' + esc(c.comorbidades || 'Nenhuma informada.') + '</div>' +
+        '<div class="bloco"><h3>Contatos de emergência</h3>' + (contatos || 'Nenhum contato cadastrado.') + '</div>' +
+        (podeEditar() ? '<div class="acoes"><button class="botao sec" id="editar" type="button">Editar dados</button></div>' : '');
+      document.getElementById('voltar').addEventListener('click', telaLista);
+      var editar = document.getElementById('editar');
+      if (editar) editar.addEventListener('click', function () { telaForm(c); });
+    }
+
+    function linhaContato(k) {
+      k = k || { nome: '', telefone: '' };
+      return '<div class="linha contato-form"><input class="campo" name="cn" placeholder="Nome do contato" value="' + esc(k.nome) + '">' +
+        '<input class="campo" name="ct" placeholder="(71) 98888-7777" inputmode="numeric" value="' + esc(k.telefone) + '"></div>';
+    }
+
+    function telaForm(c) {
+      var novo = !c;
+      var d = c || { nome: '', cpf: '', turno: '', tipo_sanguineo: '', alergia_remedio: false, alergia_qual: '', comorbidades: '', lider: '', contatos: [] };
+      var contatos = (d.contatos && d.contatos.length ? d.contatos : [null, null]).map(linhaContato).join('');
+      app.innerHTML = '<button class="voltar" id="voltar" type="button">← Cancelar</button>' +
+        '<h2>' + (novo ? 'Novo colaborador' : 'Editar ' + esc(d.nome)) + '</h2>' + faixa() +
+        '<form id="form">' +
+          '<label for="nome">Nome do colaborador</label><input id="nome" class="campo" name="nome" value="' + esc(d.nome) + '">' +
+          '<label for="cpf">CPF (opcional)</label><input id="cpf" class="campo" name="cpf" inputmode="numeric" value="' + esc(d.cpf || '') + '">' +
+          '<div class="linha"><div><label for="turno">Turno</label><select id="turno" class="campo" name="turno">' + opcoes(TURNOS, d.turno, 'Não informado') + '</select></div>' +
+          '<div><label for="sangue">Tipo sanguíneo</label><select id="sangue" class="campo" name="sangue">' + opcoes(SANGUES, d.tipo_sanguineo, 'Não informado') + '</select></div></div>' +
+          '<label for="lider">Líder</label><select id="lider" class="campo" name="lider">' + opcoes(estado.dados.lideres, d.lider, 'Sem líder') + '</select>' +
+          '<label><input type="checkbox" id="alergia" name="alergia"' + (d.alergia_remedio ? ' checked' : '') + '> Tem alergia a remédio</label>' +
+          '<div id="alergia-qual"' + (d.alergia_remedio ? '' : ' class="oculto"') + '><label for="qual">Qual remédio</label><input id="qual" class="campo" name="qual" value="' + esc(d.alergia_qual || '') + '"></div>' +
+          '<label for="comorb">Comorbidades</label><input id="comorb" class="campo" name="comorb" value="' + esc(d.comorbidades || '') + '">' +
+          '<label>Contatos de emergência</label><div id="contatos" style="display:grid;gap:8px">' + contatos + '</div>' +
+          '<div class="acoes"><button class="botao sec" id="mais" type="button">Adicionar contato</button></div>' +
+          '<div id="retorno"></div>' +
+          '<div class="acoes"><button class="botao" id="salvar" type="submit">Enviar para revisão</button></div>' +
+        '</form>';
+      var form = document.getElementById('form');
+      document.getElementById('voltar').addEventListener('click', function () { novo ? telaLista() : telaFicha(c.id_colaborador); });
+      document.getElementById('alergia').addEventListener('change', function () { document.getElementById('alergia-qual').classList.toggle('oculto', !this.checked); });
+      document.getElementById('mais').addEventListener('click', function () { document.getElementById('contatos').insertAdjacentHTML('beforeend', linhaContato()); });
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var retorno = document.getElementById('retorno');
+        var nome = form.nome.value.replace(/\s+/g, ' ').trim();
+        if (nome.length < 2) { retorno.innerHTML = '<p class="msg erro">Informe o nome do colaborador.</p>'; return; }
+        if (form.alergia.checked && !form.qual.value.trim()) { retorno.innerHTML = '<p class="msg erro">Informe a qual remédio a pessoa tem alergia.</p>'; return; }
+        var contatosLidos = Array.prototype.map.call(form.querySelectorAll('.contato-form'), function (l) {
+          return { nome: l.querySelector('[name=cn]').value.trim(), telefone: l.querySelector('[name=ct]').value.trim() };
+        }).filter(function (k) { return k.nome || k.telefone; });
+        var proposta = {
+          tipo: novo ? 'novo' : 'edicao',
+          id_colaborador: novo ? null : c.id_colaborador,
+          base_atualizado_em: novo ? null : (c.atualizado_em || null),
+          dados: {
+            nome: nome, cpf: form.cpf.value.trim(), turno: form.turno.value, tipo_sanguineo: form.sangue.value,
+            alergia_remedio: form.alergia.checked, alergia_qual: form.alergia.checked ? form.qual.value.trim() : '',
+            comorbidades: form.comorb.value.trim(), lider: form.lider.value, contatos: contatosLidos
+          }
+        };
+        var botao = document.getElementById('salvar');
+        botao.disabled = true;
+        google.script.run
+          .withSuccessHandler(function (msg) {
+            estado.dados.minhasAguardando += 1;
+            app.innerHTML = faixa() + '<p class="msg">' + esc(msg) + '</p><div class="acoes"><button class="botao" id="ok" type="button">Voltar à lista</button></div>';
+            document.getElementById('ok').addEventListener('click', telaLista);
+          })
+          .withFailureHandler(function (erro) { botao.disabled = false; retorno.innerHTML = '<p class="msg erro">' + esc(erro.message) + '</p>'; })
+          .salvarProposta(proposta);
+      });
+    }
+
+    google.script.run
+      .withSuccessHandler(function (dados) {
+        if (dados.erro) { document.getElementById('quem').textContent = ''; app.innerHTML = '<p class="msg erro">' + esc(dados.erro) + '</p>'; return; }
+        estado.dados = dados;
+        document.getElementById('quem').textContent = dados.email;
+        telaLista();
+      })
+      .withFailureHandler(function (erro) { app.innerHTML = '<p class="msg erro">' + esc(erro.message) + '</p>'; })
+      .carregar();
+  </script>
+</body>
+</html>
