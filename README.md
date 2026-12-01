@@ -17,7 +17,7 @@ Substitui uma planilha de emergência por uma tela de busca rápida, pensada par
 - Aba **Colaboradores**: todos os cadastrados em ordem alfabética, com o total e filtro por nome, turno e líder. Mostra só nome, turno e líder.
 - Registro de cada abertura de ficha (quem consultou e quando).
 - **Página reserva** (Google Apps Script) para quando o sistema cair: consulta e cadastro/edição por uma página própria, nunca direto na planilha. Tudo o que for feito nela vai para a **revisão** de um responsável (novo em azul, atualização em amarelo, conflito em vermelho) e só entra no sistema aprovado. Os aprovados ficam 7 dias com a marca "novo" ou "atualizado" na aba Colaboradores. Detalhes em "Página reserva", abaixo.
-- Aviso no topo quando o banco não responde, com link para a página reserva. O responsável vê, no fim da ficha, quando e por quem ela foi alterada pela última vez.
+- Aviso no topo quando o banco não responde, com link para a página reserva. Como o login com Google também passa pelo Supabase, o site testa o banco já na tela de entrar e mostra o link da reserva (que usa só o login do Google). O responsável vê, no fim da ficha, quando e por quem ela foi alterada pela última vez.
 
 ## Estado atual
 
@@ -133,7 +133,7 @@ Para o sistema não depender só do Supabase. O plano grátis do Supabase **paus
 - Todo dia o script chama o banco (`ping`), para ele não pausar.
 - A cada 6 horas copia os colaboradores para a planilha (aba "Colaboradores", legível; abas internas escondidas). **Todas as abas ficam travadas**: só o dono da planilha edita, e ninguém deve editar à mão.
 - A página reserva (App da Web do script) mostra a busca e a ficha a partir da cópia. Quem tem nível de edição pode cadastrar ou editar ali; isso vai para a aba "_fila", nunca para a cópia.
-- A cada 15 minutos o script envia a fila para o banco, que guarda tudo como **pendência** (cifrada). Nada é aplicado sozinho: o responsável vê "N novos colaboradores e N atualizações" na aba Colaboradores e decide em **Revisão** (aprovar, editar antes de aprovar ou descartar).
+- A cada 15 minutos o script envia a fila para o banco, que guarda tudo como **pendência** (cifrada). Nada é aplicado sozinho: o responsável vê um **sino** ao lado do total na aba Colaboradores; ao tocar, aparecem quantos novos e quantas atualizações esperam, com o botão **Exibir**, que leva à **Revisão** (aprovar, editar antes de aprovar ou descartar).
 - Sem internet, a planilha pode ser aberta no modo offline do Google Planilhas para consulta.
 
 **Instalar (uma vez)**

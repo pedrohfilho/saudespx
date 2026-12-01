@@ -45,8 +45,10 @@ SPX.screens.colaboradores = (function () {
     raiz.innerHTML =
       '<section class="tela-colaboradores">' +
         '<h2>Colaboradores</h2>' +
-        '<p id="colab-total" class="colab-total">' + esc(textoTotal(todos.length)) + '</p>' +
-        '<div id="colab-revisao"></div>' +
+        '<div class="colab-topo">' +
+          '<p id="colab-total" class="colab-total">' + esc(textoTotal(todos.length)) + '</p>' +
+          '<div id="colab-revisao" class="sino-lugar"></div>' +
+        '</div>' +
         '<form id="colab-filtros" class="colab-filtros" autocomplete="off" onsubmit="return false">' +
           '<div><label class="campo-rotulo" for="colab-nome">Filtrar pelo nome</label>' +
             '<input id="colab-nome" class="campo" type="search" placeholder="Digite parte do nome"></div>' +
@@ -88,18 +90,49 @@ SPX.screens.colaboradores = (function () {
     filtrar();
   }
 
-  // Só para responsável: o que veio da página reserva esperando revisão.
+  const ICONE_SINO = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" ' +
+    'stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/>' +
+    '<path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>';
+
+  function plural(n, um, varios) {
+    return '<strong>' + n + '</strong> ' + (n === 1 ? um : varios);
+  }
+
+  // Só para responsável: sino ao lado do total. Ao tocar, mostra quantos novos e quantas
+  // atualizações vieram da página reserva, com o botão "Exibir" que leva à revisão.
   function mostrarRevisao(lugar) {
     if (!SPX.pode('responsavel')) return;
     SPX.data.contarPendencias().then(function (c) {
       const novos = c.novos || 0;
       const edicoes = c.edicoes || 0;
-      if (!novos && !edicoes) return;
-      const partes = [];
-      if (novos) partes.push(novos + (novos === 1 ? ' novo colaborador' : ' novos colaboradores'));
-      if (edicoes) partes.push(edicoes + (edicoes === 1 ? ' atualização' : ' atualizações'));
-      lugar.innerHTML = '<div class="revisao-chamada"><span>' + esc(partes.join(' e ')) + ' para revisar</span>' +
-        '<a href="#/revisao">Ver tudo →</a></div>';
+      const total = novos + edicoes;
+      lugar.innerHTML =
+        '<button class="sino" type="button" aria-expanded="false" aria-controls="sino-painel" ' +
+          'aria-label="Revisão: ' + total + (total === 1 ? ' item esperando' : ' itens esperando') + '">' +
+          ICONE_SINO + (total ? '<span class="sino-numero">' + total + '</span>' : '') +
+        '</button>' +
+        '<div id="sino-painel" class="sino-painel oculto">' +
+          (total
+            ? '<p>' + plural(novos, 'novo colaborador', 'novos colaboradores') + '</p>' +
+              '<p>' + plural(edicoes, 'atualização', 'atualizações') + '</p>' +
+              '<a class="botao" href="#/revisao">Exibir</a>'
+            : '<p>Nada esperando revisão.</p>') +
+        '</div>';
+
+      const botao = lugar.querySelector('.sino');
+      const painel = lugar.querySelector('.sino-painel');
+      function abrirPainel(sim) {
+        painel.classList.toggle('oculto', !sim);
+        botao.setAttribute('aria-expanded', String(sim));
+      }
+      botao.addEventListener('click', function () { abrirPainel(painel.classList.contains('oculto')); });
+      // Fecha ao tocar fora ou com Esc; quando a tela muda, o ouvinte se remove sozinho.
+      function fora(evento) {
+        if (!document.body.contains(lugar)) { document.removeEventListener('click', fora); document.removeEventListener('keydown', fora); return; }
+        if (evento.type === 'keydown' ? evento.key === 'Escape' : !lugar.contains(evento.target)) abrirPainel(false);
+      }
+      document.addEventListener('click', fora);
+      document.addEventListener('keydown', fora);
     }).catch(function () { /* sem a contagem, a lista continua */ });
   }
 

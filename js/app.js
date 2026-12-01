@@ -164,6 +164,10 @@ window.SPX = window.SPX || {};
       return mostrarFalha(new Error('Não foi possível carregar o login. Confira a internet e recarregue a página.'));
     }
 
+    // O login com Google passa pelo Supabase: se o banco não responder, a faixa com o link da
+    // página reserva já aparece aqui, antes mesmo de a pessoa tentar entrar.
+    SPX.rpc('ping').catch(function () { /* o aviso já é mostrado pelo rpc */ });
+
     const erroDoRetorno = lerErroDoRetorno();
     return SPX.acesso.sessao().then(function (sessao) {
       limparEndereco();

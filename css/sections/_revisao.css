@@ -13,23 +13,62 @@
 .etiqueta-atualizado { background: var(--atualizado-fundo); color: var(--atualizado-texto); }
 .etiqueta-conflito { background: var(--erro-fundo); color: var(--erro); }
 
-/* Chamada no topo da aba Colaboradores (só responsável) */
-.revisao-chamada {
+/* Sino ao lado do total, na aba Colaboradores (só responsável) */
+.colab-topo {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 12px;
-  margin: 8px 0 4px;
-  padding: 10px 12px;
-  background: var(--novo-fundo);
-  border: 1px solid var(--novo-borda);
-  border-radius: var(--raio);
-  color: var(--novo-texto);
-  font-weight: 600;
+  gap: 12px;
 }
 
-.revisao-chamada a { color: var(--novo-texto); }
+.sino-lugar { position: relative; }
+
+.sino {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: 999px;
+  color: var(--texto-suave);
+  cursor: pointer;
+}
+
+.sino[aria-expanded="true"] { border-color: var(--destaque); color: var(--destaque); }
+
+.sino-numero {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 18px;
+  padding: 0 4px;
+  background: var(--novo-borda);
+  border-radius: 999px;
+  color: #ffffff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+
+.sino-painel {
+  position: absolute;
+  top: 46px;
+  right: 0;
+  z-index: 5;
+  width: 230px;
+  padding: 12px;
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+}
+
+.sino-painel p { margin: 0 0 6px; }
+.sino-painel .botao { width: 100%; margin-top: 6px; min-height: 40px; }
 
 .revisao-lista {
   display: grid;
