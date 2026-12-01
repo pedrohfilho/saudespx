@@ -77,9 +77,34 @@ function copiarBackup() {
   escrever_(planilha, ABA.info, ['Informação', 'Valor'], [
     ['Última cópia do sistema', new Date(copia.gerado_em)],
     ['Colaboradores na cópia', copia.colaboradores.length],
+    ['Página reserva (use quando o sistema estiver fora do ar)', 'Abrir a página reserva'],
     ['Aviso', 'Cópia automática. Não edite esta planilha: use a página reserva.']
   ], false);
+  mostrarLinkDaReserva_(planilha);
   travarTudo_(planilha);
+}
+
+// Deixa o link da página reserva clicável na aba Info e coloca essa aba em primeiro, para ser a
+// primeira coisa que a pessoa vê ao abrir a planilha.
+function mostrarLinkDaReserva_(planilha) {
+  const aba = planilha.getSheetByName(ABA.info);
+  const url = urlReserva_();
+  if (url) {
+    aba.getRange(4, 2).setRichTextValue(SpreadsheetApp.newRichTextValue().setText('Abrir a página reserva').setLinkUrl(url).build());
+  } else {
+    aba.getRange(4, 2).setValue('Ainda não publicada: Implantar > Nova implantação > App da Web.');
+  }
+  aba.setColumnWidth(1, 340);
+  aba.setColumnWidth(2, 420);
+  planilha.setActiveSheet(aba);
+  planilha.moveActiveSheet(1);
+}
+
+// Endereço do App da Web publicado (ou, se preferir, a propriedade URL_RESERVA).
+function urlReserva_() {
+  const propriedade = PropertiesService.getScriptProperties().getProperty('URL_RESERVA');
+  if (propriedade) return propriedade;
+  try { return ScriptApp.getService().getUrl() || ''; } catch (e) { return ''; }
 }
 
 // Trava TODAS as abas da planilha (inclusive as que não são do script), a cada cópia.
