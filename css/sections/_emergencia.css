@@ -9,11 +9,14 @@
 
 .telefone {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   padding-bottom: 10px;
   border-bottom: 1px solid var(--borda);
 }
+
+.telefone .botao { flex: none; min-width: 88px; }
 
 .telefone:last-child {
   padding-bottom: 0;
@@ -27,6 +30,12 @@
 }
 
 .telefone-nome { font-weight: 600; }
+
+.telefone-numero {
+  margin-left: 4px;
+  color: var(--destaque);
+  font-variant-numeric: tabular-nums;
+}
 
 .telefone-desc {
   color: var(--texto-suave);
@@ -144,11 +153,4 @@
 
   .lugar-acoes { grid-template-columns: repeat(3, 92px); }
 
-  .telefone {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-  }
-
-  .telefone .botao { min-width: 200px; }
 }

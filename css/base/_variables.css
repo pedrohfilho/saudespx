@@ -1,13 +1,13 @@
 /* Variáveis do tema — mudar cor, espaço ou raio aqui vale para o app inteiro. */
 :root {
   /* cores */
-  --fundo: #f5f6f8;
+  --fundo: #f3f5f4;
   --superficie: #ffffff;
-  --texto: #1d2330;
-  --texto-suave: #555e70;
-  --borda: #d9dde5;
+  --texto: #17201b;
+  --texto-suave: #56625b;
+  --borda: #dce3df;
   --destaque: #17653a;
-  --destaque-suave: #e1f1e7;
+  --destaque-suave: #e6f2ea;
   --topo-fundo: #14532d;
   --topo-texto: #ffffff;
   --topo-link: #e8f1ea;
@@ -27,7 +27,10 @@
   --atualizado-borda: #d97706;
 
   /* medidas */
-  --raio: 10px;
+  --raio: 12px;
+  --sombra: 0 1px 2px rgba(20, 40, 28, 0.06);
+  --foco: 0 0 0 3px rgba(23, 101, 58, 0.18);
+  --transicao: 120ms ease;
   --gutter: 16px;
   --largura-max: 720px;
 

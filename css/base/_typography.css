@@ -4,16 +4,35 @@ body {
   font-family: var(--fonte);
   font-size: 16px;
   line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
 }
 
 h1 { font-size: 1.15rem; margin: 0; }
-h2 { font-size: 1.3rem; line-height: 1.25; margin: 0; }
-h3 { font-size: 1.05rem; margin: 0; }
+h2 { font-size: 1.4rem; font-weight: 700; line-height: 1.2; letter-spacing: -0.01em; margin: 0; }
+h3 { font-size: 1rem; font-weight: 700; margin: 0; }
 
-a { color: var(--destaque); }
+a { color: var(--destaque); text-underline-offset: 3px; }
 
 .dica {
-  margin: 8px 0 0;
+  margin: 6px 0 0;
   color: var(--texto-suave);
   font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+/* Texto só para leitor de tela (o título visível já diz o mesmo). */
+.so-leitor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
 }

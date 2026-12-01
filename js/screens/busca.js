@@ -56,8 +56,10 @@ SPX.screens.busca = (function () {
   function desenhar(raiz, lideres) {
     raiz.innerHTML =
       '<section class="tela-busca">' +
+        '<h2>Buscar colaborador</h2>' +
+        '<p class="dica">Digite o nome ou o CPF para abrir a ficha.</p>' +
         '<form id="busca-form" role="search" autocomplete="off">' +
-          '<label class="campo-rotulo" for="busca-termo">Buscar colaborador</label>' +
+          '<label class="so-leitor" for="busca-termo">Buscar colaborador</label>' +
           '<input id="busca-termo" class="campo" type="search" name="termo" ' +
             'placeholder="Digite o nome ou o CPF" autocapitalize="words" spellcheck="false">' +
           painelFiltros(lideres, ultima.filtros) +

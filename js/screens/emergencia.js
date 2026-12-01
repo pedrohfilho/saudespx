@@ -18,10 +18,10 @@ SPX.screens.emergencia = (function () {
   function itemTelefone(t) {
     return '<li class="telefone">' +
       '<div class="telefone-dados">' +
-        '<span class="telefone-nome">' + esc(t.nome) + '</span>' +
+        '<span class="telefone-nome">' + esc(t.nome) + ' <span class="telefone-numero">' + esc(t.numero) + '</span></span>' +
         '<span class="telefone-desc">' + esc(t.descricao) + '</span>' +
       '</div>' +
-      '<a class="botao" href="tel:' + esc(telefoneParaLink(t.numero)) + '">Ligar ' + esc(t.numero) + '</a>' +
+      '<a class="botao" href="tel:' + esc(telefoneParaLink(t.numero)) + '" aria-label="Ligar para ' + esc(t.nome) + ' ' + esc(t.numero) + '">Ligar</a>' +
     '</li>';
   }
 

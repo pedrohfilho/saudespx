@@ -12,13 +12,19 @@
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
+  transition: background-color var(--transicao), border-color var(--transicao), filter var(--transicao);
 }
 
-.botao:hover { filter: brightness(0.94); }
+.botao:hover { filter: brightness(0.93); }
 
 .botao-secundario {
   background: var(--superficie);
   color: var(--destaque);
+}
+
+.botao-secundario:hover {
+  background: var(--destaque-suave);
+  filter: none;
 }
 
 /* Botão que ocupa a linha toda no celular e volta ao tamanho do texto em telas largas */

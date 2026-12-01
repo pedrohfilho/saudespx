@@ -50,6 +50,7 @@
   background: var(--superficie);
   border: 1px solid var(--borda);
   border-radius: var(--raio);
+  box-shadow: var(--sombra);
 }
 
 .resumo-rotulo {

@@ -7,17 +7,22 @@
 
 .colab-filtros {
   display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 10px;
-  margin-top: 8px;
+  margin-top: 10px;
 }
+
+/* o campo do nome ocupa a linha toda; turno e líder ficam lado a lado */
+.colab-filtros > div:first-child { grid-column: 1 / -1; }
 
 @media (min-width: 768px) {
   .colab-filtros { grid-template-columns: 2fr 1fr 1fr; }
+  .colab-filtros > div:first-child { grid-column: auto; }
 }
 
 .colab-lista {
   display: grid;
-  gap: 8px;
+  gap: 10px;
   margin: 12px 0 0;
   padding: 0;
   list-style: none;
