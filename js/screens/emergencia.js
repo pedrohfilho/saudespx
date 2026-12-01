@@ -15,10 +15,6 @@ SPX.screens.emergencia = (function () {
     { nome: 'Polícia Rodoviária Federal', numero: '191', descricao: 'Acidentes em rodovia federal' }
   ];
 
-  function linkMapa(texto, url) {
-    return '<a class="botao botao-secundario" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + esc(texto) + '</a>';
-  }
-
   function itemTelefone(t) {
     return '<li class="telefone">' +
       '<div class="telefone-dados">' +
@@ -29,25 +25,26 @@ SPX.screens.emergencia = (function () {
     '</li>';
   }
 
+  const FILTROS = [['', 'Todos'], ['Hospital', 'Hospitais'], ['UPA', 'UPAs']];
+  const LIMITE_LISTA = 6;
+
   function blocoMapa() {
-    const base = SPX.base.nome;
     return '<section class="bloco">' +
       '<h3>Hospital ou UPA perto</h3>' +
-      '<p class="dica">Abre o mapa já procurando. A localização só é usada para abrir o mapa e não fica guardada no sistema.</p>' +
-      '<div class="mapa-opcao">' +
-        '<h4>Onde eu estou</h4>' +
-        '<button id="mapa-localizar" class="botao botao-secundario" type="button">Usar minha localização</button>' +
-        '<div id="mapa-localizacao" class="mapa-retorno" aria-live="polite"></div>' +
+      '<p class="aviso-grave">Em caso grave, ligue primeiro para o SAMU: 192.</p>' +
+      '<div class="mapa-acoes">' +
+        '<button id="mapa-localizar" class="botao" type="button">Usar minha localização</button>' +
+        '<button id="mapa-base" class="botao botao-secundario" type="button">Perto da base</button>' +
       '</div>' +
-      '<div class="mapa-opcao">' +
-        '<h4>Perto da base (' + esc(base) + ')</h4>' +
-        '<div class="mapa-links">' +
-          linkMapa('Hospital perto da base', SPX.mapa.porLugar('hospital', base)) +
-          linkMapa('UPA perto da base', SPX.mapa.porLugar('UPA 24 horas', base)) +
-        '</div>' +
+      '<p id="mapa-origem" class="dica" aria-live="polite"></p>' +
+      '<div class="mapa-filtros" role="group" aria-label="Tipo de lugar">' +
+        FILTROS.map(f => '<button class="botao botao-secundario" type="button" data-filtro="' + f[0] + '" aria-pressed="false">' + f[1] + '</button>').join('') +
       '</div>' +
-      '<div class="mapa-opcao">' +
-        '<h4>Outro lugar</h4>' +
+      '<ul id="mapa-lista" class="mapa-lista"></ul>' +
+      '<p class="dica">A distância é em linha reta, então a rota pode ser maior. Hospitais particulares podem depender do plano. ' +
+        'A lista é fixa e pode estar incompleta: confira no mapa. A sua localização só é usada neste aparelho para calcular a distância e não é enviada nem guardada.</p>' +
+      '<details class="mapa-outro">' +
+        '<summary>Procurar em outro lugar</summary>' +
         '<label class="campo-rotulo" for="mapa-lugar">Bairro ou endereço</label>' +
         '<input id="mapa-lugar" class="campo" placeholder="Ex.: Brotas, Salvador" autocomplete="off">' +
         '<div class="mapa-links">' +
@@ -55,34 +52,72 @@ SPX.screens.emergencia = (function () {
           '<button id="mapa-lugar-upa" class="botao botao-secundario" type="button">UPA nesse lugar</button>' +
         '</div>' +
         '<div id="mapa-lugar-aviso" class="mapa-retorno" aria-live="polite"></div>' +
-      '</div>' +
+      '</details>' +
     '</section>';
   }
 
-  function ligarMapa(raiz) {
-    const aviso = raiz.querySelector('#mapa-localizacao');
-    const botao = raiz.querySelector('#mapa-localizar');
+  function itemLugar(l) {
+    const classe = l.tipo === 'UPA' ? 'tipo-upa' : 'tipo-hospital';
+    const ligar = l.telefone
+      ? '<a class="botao botao-secundario" href="tel:' + esc(telefoneParaLink(l.telefone)) + '">Ligar</a>'
+      : '';
+    return '<li class="lugar">' +
+      '<div class="lugar-dados">' +
+        '<span class="lugar-nome">' + esc(l.nome) + '</span>' +
+        '<span class="lugar-info"><span class="tipo-lugar ' + classe + '">' + esc(l.tipo) + '</span> ' +
+          esc(SPX.proximos.formatarDistancia(l.metros)) + (l.particular ? ' · particular' : '') + '</span>' +
+      '</div>' +
+      '<div class="lugar-acoes">' +
+        '<a class="botao" href="' + esc(SPX.mapa.rota(l.lat, l.lng)) + '" target="_blank" rel="noopener noreferrer">Rota</a>' +
+        ligar +
+        '<a class="botao botao-secundario" href="' + esc(SPX.mapa.uber(l.lat, l.lng, l.nome)) + '" target="_blank" rel="noopener noreferrer">Uber</a>' +
+      '</div>' +
+    '</li>';
+  }
 
-    botao.addEventListener('click', function () {
+  function ligarMapa(raiz) {
+    const origemTexto = raiz.querySelector('#mapa-origem');
+    const botaoLocal = raiz.querySelector('#mapa-localizar');
+    const lista = raiz.querySelector('#mapa-lista');
+    const filtros = raiz.querySelectorAll('[data-filtro]');
+    // De onde medir: começa pela base e passa para a localização da pessoa quando ela pedir.
+    let origem = { lat: SPX.base.lat, lng: SPX.base.lng, rotulo: 'Perto da base (' + SPX.base.nome + ')' };
+    let filtro = '';
+
+    function desenhar(aviso) {
+      const achados = SPX.proximos.maisProximos(SPX.hospitais, origem.lat, origem.lng, { limite: LIMITE_LISTA, tipo: filtro });
+      origemTexto.textContent = aviso ? aviso + ' ' + origem.rotulo : origem.rotulo;
+      lista.innerHTML = achados.length ? achados.map(itemLugar).join('') : '<li class="dica">Nenhum lugar na lista.</li>';
+      filtros.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.filtro === filtro)); });
+    }
+
+    filtros.forEach(function (b) {
+      b.addEventListener('click', function () { filtro = b.dataset.filtro; desenhar(); });
+    });
+
+    function voltarParaBase(aviso) {
+      origem = { lat: SPX.base.lat, lng: SPX.base.lng, rotulo: 'Perto da base (' + SPX.base.nome + ')' };
+      desenhar(aviso);
+    }
+
+    raiz.querySelector('#mapa-base').addEventListener('click', function () { voltarParaBase(); });
+
+    botaoLocal.addEventListener('click', function () {
       if (!navigator.geolocation) {
-        aviso.innerHTML = SPX.ui.mensagemErro('Este aparelho não informa a localização. Use a base ou digite o lugar.');
+        voltarParaBase('Este aparelho não informa a localização.');
         return;
       }
-      botao.disabled = true;
-      aviso.innerHTML = SPX.ui.mensagemInfo('Procurando a sua localização…');
+      botaoLocal.disabled = true;
+      origemTexto.textContent = 'Procurando a sua localização…';
       navigator.geolocation.getCurrentPosition(function (posicao) {
-        botao.disabled = false;
-        const { latitude, longitude } = posicao.coords;
-        aviso.innerHTML = '<div class="mapa-links">' +
-          linkMapa('Hospital perto de mim', SPX.mapa.porCoordenadas('hospital', latitude, longitude)) +
-          linkMapa('UPA perto de mim', SPX.mapa.porCoordenadas('UPA 24 horas', latitude, longitude)) +
-        '</div>';
+        botaoLocal.disabled = false;
+        origem = { lat: posicao.coords.latitude, lng: posicao.coords.longitude, rotulo: 'Perto de você agora' };
+        desenhar();
       }, function (erro) {
-        botao.disabled = false;
-        const motivo = erro && erro.code === 1
-          ? 'A localização foi bloqueada. Libere nas permissões do navegador, ou use a base ou digite o lugar.'
-          : 'Não deu para pegar a localização agora. Use a base ou digite o lugar.';
-        aviso.innerHTML = SPX.ui.mensagemErro(motivo);
+        botaoLocal.disabled = false;
+        voltarParaBase(erro && erro.code === 1
+          ? 'A localização foi bloqueada (libere nas permissões do navegador).'
+          : 'Não deu para pegar a localização agora.');
       }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
     });
 
@@ -99,6 +134,8 @@ SPX.screens.emergencia = (function () {
 
     raiz.querySelector('#mapa-lugar-hospital').addEventListener('click', function () { abrirNoLugar('hospital'); });
     raiz.querySelector('#mapa-lugar-upa').addEventListener('click', function () { abrirNoLugar('UPA 24 horas'); });
+
+    desenhar();
   }
 
   function listaEquipe(titulo, pessoas) {

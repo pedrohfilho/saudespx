@@ -13,7 +13,7 @@ Substitui uma planilha de emergência por uma tela de busca rápida, pensada par
 - Registro de atendimento: quem acompanhou, observação e data/hora, com histórico por colaborador.
 - Cadastro e edição de colaboradores, líderes e contatos. O telefone aceita só números (DDD + número) e é guardado no padrão `(71) 98888-7777`.
 - Os responsáveis podem apagar um colaborador (com tudo dele, sem volta) e remover contas de acesso. O banco guarda só o registro de quem apagou, sem os dados.
-- Aba **Emergência**: telefones importantes (SAMU 192, Bombeiros 193, Polícia 190, Defesa Civil 199, Disque-Intoxicação 0800 722 6001, PRF 191) com botão de ligar; hospital ou UPA perto pela localização de quem está usando, perto da base (Pirajá, Salvador) ou em outro lugar digitado; e a lista de quem cuida do sistema (responsáveis e quem pode editar, sem e-mails). Nenhum dado de pessoa é enviado e a localização não é guardada.
+- Aba **Emergência**: telefones importantes (SAMU 192, Bombeiros 193, Polícia 190, Defesa Civil 199, Disque-Intoxicação 0800 722 6001, PRF 191) com botão de ligar; **hospitais e UPAs mais próximos, com a distância**, a partir da localização de quem está usando ou da base (Pirajá, Salvador). Cada lugar tem **Rota** (abre o mapa já traçando o caminho), **Ligar** (quando há telefone) e **Uber** (abre o app com o destino preenchido e a saída na localização atual). Dá para filtrar por hospitais ou UPAs e procurar em outro lugar digitado; e a lista de quem cuida do sistema (responsáveis e quem pode editar, sem e-mails). A lista é fixa (`js/config/hospitais.js`, a partir de dados abertos do OpenStreetMap, revisada à mão), então funciona mesmo sem o banco; a distância é calculada no aparelho e a localização nunca é enviada nem guardada.
 - Aba **Colaboradores**: todos os cadastrados em ordem alfabética, com o total e filtro por nome, turno e líder. Mostra só nome, turno e líder.
 - Registro de cada abertura de ficha (quem consultou e quando).
 - **Página reserva** (Google Apps Script) para quando o sistema cair: consulta e cadastro/edição por uma página própria, nunca direto na planilha. Tudo o que for feito nela vai para a **revisão** de um responsável (novo em azul, atualização em amarelo, conflito em vermelho) e só entra no sistema aprovado. Os aprovados ficam 7 dias com a marca "novo" ou "atualizado" na aba Colaboradores. Detalhes em "Página reserva", abaixo.
@@ -160,6 +160,7 @@ node tests/cpf.test.js
 node tests/supabase.test.js
 node tests/telefone.test.js
 node tests/mapa.test.js
+node tests/proximos.test.js
 ```
 
 Os testes usam uma fixture de 5 pessoas inventadas (`tests/fixtura-minima.js`); os CPFs dos testes são números que só passam na conta do dígito verificador, não são de pessoas. O app começa vazio.

@@ -33,13 +33,91 @@
   font-size: 0.9rem;
 }
 
-.mapa-opcao {
-  margin-top: 14px;
-  padding-top: 12px;
-  border-top: 1px solid var(--borda);
+.aviso-grave {
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  background: var(--erro-fundo);
+  border-radius: 8px;
+  color: var(--erro);
+  font-weight: 600;
 }
 
-.mapa-opcao h4 { margin-bottom: 8px; }
+.mapa-acoes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+}
+
+#mapa-origem { margin: 8px 0 0; font-weight: 600; }
+
+.mapa-filtros {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.mapa-filtros .botao { min-height: 40px; padding: 6px 8px; }
+
+.mapa-filtros .botao[aria-pressed="true"] {
+  background: var(--destaque-suave);
+  border-width: 2px;
+}
+
+.mapa-lista {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lugar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--borda);
+}
+
+.lugar-dados {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.lugar-nome {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.lugar-info {
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+}
+
+.tipo-lugar {
+  display: inline-block;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 20px;
+}
+
+.tipo-hospital { background: var(--destaque-suave); color: var(--destaque); }
+.tipo-upa { background: var(--novo-fundo); color: var(--novo-texto); }
+
+.lugar-acoes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+  gap: 8px;
+}
+
+.lugar-acoes .botao { min-height: 44px; padding: 6px 10px; }
+
+.mapa-outro { margin-top: 12px; }
+.mapa-outro summary { cursor: pointer; font-weight: 600; color: var(--destaque); padding: 6px 0; }
 
 .mapa-links {
   display: grid;
@@ -47,8 +125,6 @@
   gap: 8px;
   margin-top: 8px;
 }
-
-.mapa-opcao > .botao { width: 100%; }
 
 .mapa-retorno:empty { display: none; }
 
@@ -60,6 +136,14 @@
 .bloco h4 { margin-top: 10px; }
 
 @media (min-width: 768px) {
+  .lugar {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .lugar-acoes { grid-template-columns: repeat(3, 92px); }
+
   .telefone {
     flex-direction: row;
     align-items: center;
@@ -67,5 +151,4 @@
   }
 
   .telefone .botao { min-width: 200px; }
-  .mapa-opcao > .botao { width: auto; }
 }

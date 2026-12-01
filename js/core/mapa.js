@@ -18,5 +18,23 @@ SPX.mapa = (function () {
     return BASE + encodeURIComponent(procurar) + '/@' + lat.toFixed(6) + ',' + lng.toFixed(6) + ',14z';
   }
 
-  return { porLugar, porCoordenadas };
+  // Rota até um destino, saindo da localização atual de quem abrir o link.
+  function rota(latitude, longitude) {
+    const lat = Number(latitude);
+    const lng = Number(longitude);
+    if (!isFinite(lat) || !isFinite(lng)) return '';
+    return 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(lat.toFixed(6) + ',' + lng.toFixed(6)) + '&travelmode=driving';
+  }
+
+  // Pede um carro no Uber até o destino, saindo de onde a pessoa está (formato dos links do Uber).
+  function uber(latitude, longitude, nome) {
+    const lat = Number(latitude);
+    const lng = Number(longitude);
+    if (!isFinite(lat) || !isFinite(lng)) return '';
+    return 'https://m.uber.com/ul/?action=setPickup&pickup=my_location' +
+      '&dropoff[latitude]=' + lat.toFixed(6) + '&dropoff[longitude]=' + lng.toFixed(6) +
+      '&dropoff[nickname]=' + encodeURIComponent(nome || 'Destino');
+  }
+
+  return { porLugar, porCoordenadas, rota, uber };
 })();
