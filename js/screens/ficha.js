@@ -106,10 +106,21 @@ SPX.screens.ficha = (function () {
         blocoCpf(colaborador) +
         blocoContatos(contatos) +
         '<div id="ficha-atendimento"></div>' +
+        '<p id="ficha-ultima" class="revisao-ultima"></p>' +
       '</article>';
 
     ligarBotoes(raiz, colaborador, colaborador.cpf ? SPX.cpf.formatar(colaborador.cpf) : '');
     SPX.screens.atendimento(raiz.querySelector('#ficha-atendimento'), colaborador.id_colaborador);
+    mostrarUltimaAtualizacao(raiz.querySelector('#ficha-ultima'), colaborador.id_colaborador);
+  }
+
+  // Discreto, no fim da ficha, e só para responsável.
+  function mostrarUltimaAtualizacao(lugar, idColaborador) {
+    if (!SPX.pode('responsavel')) return;
+    SPX.data.ultimaAtualizacao(idColaborador).then(function (u) {
+      if (!u || !u.atualizado_em) return;
+      lugar.textContent = 'Última alteração: ' + SPX.util.formatarDataHora(u.atualizado_em) + (u.atualizado_por ? ' · ' + u.atualizado_por : '');
+    }).catch(function () { /* sem a informação, a ficha continua */ });
   }
 
   // Botões da ficha: "Copiar" (avisa no próprio botão por um instante), "Mostrar/Ocultar" do CPF

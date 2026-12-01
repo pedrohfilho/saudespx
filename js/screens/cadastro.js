@@ -1,4 +1,5 @@
-// Cadastro e edição de colaborador (a mesma tela serve para os dois).
+// Cadastro e edição de colaborador (a mesma tela serve para os dois). Também serve para revisar
+// um cadastro ou edição vindo da página reserva antes de aprovar (parâmetro "revisao").
 window.SPX = window.SPX || {};
 SPX.screens = SPX.screens || {};
 
@@ -26,17 +27,20 @@ SPX.screens.cadastro = (function () {
     '</div>';
   }
 
-  function desenhar(raiz, lideres, ficha) {
+  function desenhar(raiz, lideres, ficha, revisao) {
     const edicao = !!ficha;
     const c = edicao ? ficha.colaborador : {
       nome: '', turno: '', tipo_sanguineo: '', alergia_remedio: false, alergia_qual: '', comorbidades: '', id_lider: null
     };
     const contatos = edicao && ficha.contatos.length ? ficha.contatos : [null, null];
-    const voltar = edicao ? '#/ficha/' + c.id_colaborador : '#/';
+    const voltar = revisao ? '#/revisao' : edicao ? '#/ficha/' + c.id_colaborador : '#/';
+    const titulo = revisao ? 'Revisar antes de aprovar' : edicao ? 'Editar colaborador' : 'Novo colaborador';
+    const textoBotao = revisao ? 'Aprovar com estes dados' : edicao ? 'Salvar alterações' : 'Cadastrar colaborador';
 
     raiz.innerHTML =
       '<a class="voltar" href="' + voltar + '">← Cancelar</a>' +
-      '<h2>' + (edicao ? 'Editar colaborador' : 'Novo colaborador') + '</h2>' +
+      '<h2>' + esc(titulo) + '</h2>' +
+      (revisao ? '<p class="dica">Veio da página reserva. Confira e corrija o que precisar; só entra no sistema quando você aprovar.</p>' : '') +
       '<form id="cad-form" novalidate>' +
         '<section class="bloco">' +
           '<div class="campo-grupo">' +
@@ -94,13 +98,13 @@ SPX.screens.cadastro = (function () {
           '<button id="cad-add-contato" class="botao botao-secundario" type="button">Adicionar contato</button>' +
         '</section>' +
         '<div id="cad-retorno" aria-live="polite"></div>' +
-        '<button class="botao botao-largo" type="submit">' + (edicao ? 'Salvar alterações' : 'Cadastrar colaborador') + '</button>' +
+        '<button class="botao botao-largo" type="submit">' + esc(textoBotao) + '</button>' +
       '</form>';
 
-    ligar(raiz, ficha);
+    ligar(raiz, ficha, revisao);
   }
 
-  function ligar(raiz, ficha) {
+  function ligar(raiz, ficha, revisao) {
     const form = raiz.querySelector('#cad-form');
     const retorno = raiz.querySelector('#cad-retorno');
     const botao = form.querySelector('button[type="submit"]');
@@ -169,11 +173,17 @@ SPX.screens.cadastro = (function () {
             id_lider: idLider,
             contatos: lerContatos()
           };
+          if (revisao) {
+            return SPX.data.aprovarPendencia(revisao.id, dados).then(() => {
+              if (SPX.app && SPX.app.atualizarRevisao) SPX.app.atualizarRevisao();
+              return null;
+            });
+          }
           return ficha
             ? SPX.data.atualizarColaborador(ficha.colaborador.id_colaborador, dados)
             : SPX.data.cadastrarColaborador(dados);
         })
-        .then(colaborador => { location.hash = '#/ficha/' + colaborador.id_colaborador; })
+        .then(colaborador => { location.hash = colaborador ? '#/ficha/' + colaborador.id_colaborador : '#/revisao'; })
         .catch(erro => {
           retorno.innerHTML = SPX.ui.mensagemErro(erro.message);
           botao.disabled = false;
@@ -183,14 +193,15 @@ SPX.screens.cadastro = (function () {
     form.elements.nome.focus();
   }
 
-  function abrir(raiz, idColaborador) {
+  // revisao: { id, ficha } vindo da tela de revisão (ficha no mesmo formato de obterFicha).
+  function abrir(raiz, idColaborador, revisao) {
     raiz.innerHTML = SPX.ui.mensagemInfo('Carregando…');
 
     Promise.all([
       SPX.data.listarLideres(),
-      idColaborador ? SPX.data.obterFicha(idColaborador) : Promise.resolve(null)
+      revisao ? Promise.resolve(revisao.ficha) : idColaborador ? SPX.data.obterFicha(idColaborador) : Promise.resolve(null)
     ])
-      .then(([lideres, ficha]) => desenhar(raiz, lideres, ficha))
+      .then(([lideres, ficha]) => desenhar(raiz, lideres, ficha, revisao))
       .catch(erro => {
         raiz.innerHTML =
           '<a class="voltar" href="#/">← Voltar à busca</a>' +

@@ -1,0 +1,109 @@
+/* Revisão do que veio da página reserva, e as marcas "novo" e "atualizado" */
+.etiqueta {
+  display: inline-block;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 20px;
+  vertical-align: middle;
+}
+
+.etiqueta-novo { background: var(--novo-fundo); color: var(--novo-texto); }
+.etiqueta-atualizado { background: var(--atualizado-fundo); color: var(--atualizado-texto); }
+.etiqueta-conflito { background: var(--erro-fundo); color: var(--erro); }
+
+/* Chamada no topo da aba Colaboradores (só responsável) */
+.revisao-chamada {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin: 8px 0 4px;
+  padding: 10px 12px;
+  background: var(--novo-fundo);
+  border: 1px solid var(--novo-borda);
+  border-radius: var(--raio);
+  color: var(--novo-texto);
+  font-weight: 600;
+}
+
+.revisao-chamada a { color: var(--novo-texto); }
+
+.revisao-lista {
+  display: grid;
+  gap: 12px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.revisao-item {
+  min-width: 0;
+  padding: 14px;
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  overflow-wrap: anywhere;
+}
+
+.revisao-item.tipo-novo { border-color: var(--novo-borda); }
+.revisao-item.tipo-edicao { border-color: var(--atualizado-borda); }
+.revisao-item.tem-conflito { border-color: var(--erro); }
+
+.revisao-item h3 { margin: 6px 0 2px; overflow-wrap: anywhere; }
+
+.revisao-aviso {
+  margin-top: 8px;
+  padding: 8px 10px;
+  background: var(--erro-fundo);
+  border-radius: 8px;
+  color: var(--erro);
+  font-size: 0.9rem;
+}
+
+.revisao-parecidos { margin: 6px 0 0; padding-left: 20px; }
+
+/* Antes x proposto: em celular cada campo vira um bloco; em tela larga, tabela */
+.comparacao {
+  width: 100%;
+  table-layout: fixed;
+  margin-top: 8px;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.comparacao th,
+.comparacao td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--borda);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.comparacao thead th { color: var(--texto-suave); font-weight: 600; }
+.comparacao tr.mudou td { background: var(--atualizado-fundo); }
+.comparacao tr.mudou td:last-child { font-weight: 700; }
+
+@media (max-width: 599px) {
+  .comparacao thead { display: none; }
+  .comparacao tr { display: block; padding: 6px 0; border-bottom: 1px solid var(--borda); }
+  .comparacao th, .comparacao td { display: block; padding: 2px 8px; border: 0; }
+  .comparacao th { color: var(--texto-suave); font-size: 0.8rem; }
+  .comparacao td::before { content: attr(data-rotulo) ": "; color: var(--texto-suave); font-weight: 400; }
+}
+
+.revisao-acoes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.revisao-ultima {
+  margin-top: 16px;
+  color: var(--texto-suave);
+  font-size: 0.8rem;
+}

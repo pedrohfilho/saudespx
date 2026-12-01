@@ -16,6 +16,8 @@ Substitui uma planilha de emergência por uma tela de busca rápida, pensada par
 - Aba **Emergência**: telefones importantes (SAMU 192, Bombeiros 193, Polícia 190, Defesa Civil 199, Disque-Intoxicação 0800 722 6001, PRF 191) com botão de ligar; hospital ou UPA perto pela localização de quem está usando, perto da base (Pirajá, Salvador) ou em outro lugar digitado; e a lista de quem cuida do sistema (responsáveis e quem pode editar, sem e-mails). Nenhum dado de pessoa é enviado e a localização não é guardada.
 - Aba **Colaboradores**: todos os cadastrados em ordem alfabética, com o total e filtro por nome, turno e líder. Mostra só nome, turno e líder.
 - Registro de cada abertura de ficha (quem consultou e quando).
+- **Página reserva** (Google Apps Script) para quando o sistema cair: consulta e cadastro/edição por uma página própria, nunca direto na planilha. Tudo o que for feito nela vai para a **revisão** de um responsável (novo em azul, atualização em amarelo, conflito em vermelho) e só entra no sistema aprovado. Os aprovados ficam 7 dias com a marca "novo" ou "atualizado" na aba Colaboradores. Detalhes em "Página reserva", abaixo.
+- Aviso no topo quando o banco não responde, com link para a página reserva. O responsável vê, no fim da ficha, quando e por quem ela foi alterada pela última vez.
 
 ## Estado atual
 
@@ -46,6 +48,7 @@ saudespx/
 ├── componentes/        peças independentes, reutilizáveis em outros sistemas (ver o LEIA-ME de cada uma)
 │   └── credito/        selo animado "Desenvolvido por ..."
 ├── supabase/           scripts SQL do banco (rodar no SQL Editor, na ordem dos números)
+├── apps-script/        página reserva e cópia para a planilha (colar no Apps Script da planilha)
 ├── css/
 │   ├── main.css        importa todos os módulos (a ordem importa)
 │   ├── base/           variáveis, reset, tipografia, utilitários
@@ -57,7 +60,7 @@ saudespx/
 │   ├── config/         dados de conexão (usados na fase 3)
 │   ├── core/           regras e funções de apoio
 │   ├── data/           cliente do Supabase, chamadas ao banco (rpc), login e acesso, dados (supabase e local)
-│   ├── screens/        telas: login, pedido de acesso, acessos, busca, colaboradores, emergência, ficha, atendimento, cadastro
+│   ├── screens/        telas: login, pedido de acesso, acessos, busca, colaboradores, emergência, revisão, ficha, atendimento, cadastro
 │   └── ui/             peças de interface
 └── tests/              testes das regras e da camada de dados
 ```
@@ -122,6 +125,31 @@ Fluxo: o app chama o Supabase, que leva a pessoa ao Google; o Google devolve ao 
 
 **Falta fazer:** desligar o login por e-mail, completar a Branding e publicar o app no Google, e testar com uma conta que não é a dona do projeto.
 
+## Página reserva (Google Apps Script)
+
+Para o sistema não depender só do Supabase. O plano grátis do Supabase **pausa o projeto depois de alguns dias sem uso**; se aparecer "Paused" no painel, é só clicar em **Restore project**. A página reserva evita a pausa e garante consulta e cadastro mesmo com o sistema fora do ar.
+
+**Como funciona**
+- Todo dia o script chama o banco (`ping`), para ele não pausar.
+- A cada 6 horas copia os colaboradores para a planilha (aba "Colaboradores", legível; abas internas escondidas). **Todas as abas ficam travadas**: só o dono da planilha edita, e ninguém deve editar à mão.
+- A página reserva (App da Web do script) mostra a busca e a ficha a partir da cópia. Quem tem nível de edição pode cadastrar ou editar ali; isso vai para a aba "_fila", nunca para a cópia.
+- A cada 15 minutos o script envia a fila para o banco, que guarda tudo como **pendência** (cifrada). Nada é aplicado sozinho: o responsável vê "N novos colaboradores e N atualizações" na aba Colaboradores e decide em **Revisão** (aprovar, editar antes de aprovar ou descartar).
+- Sem internet, a planilha pode ser aberta no modo offline do Google Planilhas para consulta.
+
+**Instalar (uma vez)**
+1. Rodar `supabase/09_planilha.sql` no SQL Editor.
+2. No SQL Editor, criar o código secreto e copiar o valor (os comandos estão no fim do `09_planilha.sql`). Ele não vai para nenhum arquivo do projeto.
+3. Na conta do responsável que vai cuidar da planilha, criar uma planilha Google (ex.: "SaúdeSPX — reserva") e compartilhar só com os responsáveis.
+4. Na planilha: **Extensões > Apps Script**. Colar `apps-script/Codigo.gs` no arquivo de código e criar um arquivo HTML chamado `Pagina` com o conteúdo de `apps-script/Pagina.html`. Em Configurações do projeto, marcar "Mostrar o arquivo appsscript.json" e colar o `apps-script/appsscript.json`.
+5. Configurações do projeto > **Propriedades do script**: `SUPABASE_URL` (endereço do projeto), `SUPABASE_CHAVE` (a chave publicável, a mesma do site) e `TOKEN_PLANILHA` (o código do passo 2).
+6. No editor, escolher a função `instalarGatilhos` e clicar em **Executar** (aceitar as permissões). Isso liga os gatilhos e faz a primeira cópia.
+7. **Implantar > Nova implantação > App da Web**: executar como "Eu" e acesso "Qualquer pessoa em (domínio da empresa)". Copiar o endereço e colocar em `js/config/reserva.js`, para o aviso de queda do site mostrar o link.
+
+**Observações**
+- A página só abre para contas do domínio da empresa e só para quem está na lista de acessos (cópia da tela de Acessos). Leitura vê; edição e responsável também cadastram e editam.
+- Se o código secreto vazar, troque no banco (comando no fim do `09_planilha.sql`) e nas Propriedades do script.
+- Mudou o `Codigo.gs` ou a `Pagina.html`? Colar de novo e fazer **Implantar > Gerenciar implantações > Editar > Nova versão**.
+
 ## Testes
 
 ```
@@ -136,7 +164,7 @@ node tests/mapa.test.js
 
 Os testes usam uma fixture de 5 pessoas inventadas (`tests/fixtura-minima.js`); os CPFs dos testes são números que só passam na conta do dígito verificador, não são de pessoas. O app começa vazio.
 
-Os testes do **banco** (segurança por nível, criptografia, CPF, busca e filtros) e o teste ponta a ponta (código do app contra o SQL) rodam num Postgres local (PGlite), fora do repositório, para não exigir instalação.
+Os testes do **banco** (segurança por nível, criptografia, CPF, busca e filtros) e o teste ponta a ponta (código do app contra o SQL) rodam num Postgres local (PGlite), fora do repositório, para não exigir instalação. O `apps-script/Codigo.gs` também roda ali, com uma planilha de mentira, para conferir a cópia, a trava das abas e a fila com o banco fora e de volta.
 
 **CPF no banco:** `supabase/02_cpf.sql` guarda o CPF cifrado e um índice cego (HMAC com a chave do Vault) para achar a pessoa e impedir repetição sem decifrar tudo.
 

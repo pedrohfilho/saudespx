@@ -241,6 +241,13 @@ window.SPX = window.SPX || {};
       return Promise.resolve(clonar(lista));
     },
 
+    // A revisão da página reserva só existe com o banco; aqui não há o que revisar.
+    ultimaAtualizacao() { return Promise.resolve(null); },
+    contarPendencias() { return Promise.resolve({ novos: 0, edicoes: 0 }); },
+    listarPendencias() { return Promise.resolve([]); },
+    aprovarPendencia() { return Promise.reject(new Error('A revisão só funciona com o banco.')); },
+    descartarPendencia() { return Promise.reject(new Error('A revisão só funciona com o banco.')); },
+
     // Apaga tudo e volta aos dados de partida (usado nos testes automáticos).
     resetar() {
       try { localStorage.removeItem(CHAVE); } catch (e) { /* ignora */ }

@@ -7,11 +7,17 @@ SPX.screens.colaboradores = (function () {
   const { esc, normalizar } = SPX.util;
   const { opcoes } = SPX.ui;
 
+  // Marca temporária (7 dias) de quem foi aprovado pela revisão da página reserva.
+  const MARCAS = {
+    novo: ' <span class="etiqueta etiqueta-novo">novo</span>',
+    atualizado: ' <span class="etiqueta etiqueta-atualizado">atualizado</span>'
+  };
+
   function itemLista(c) {
     const turno = c.turno ? 'Turno ' + c.turno : 'Sem turno';
     const lider = c.lider ? 'Líder: ' + c.lider : 'Sem líder informado';
     return '<li><a class="resultado" href="#/ficha/' + c.id_colaborador + '">' +
-      '<span class="resultado-nome">' + esc(c.nome) + '</span>' +
+      '<span class="resultado-nome">' + esc(c.nome) + (MARCAS[c.marca] || '') + '</span>' +
       '<span class="resultado-info">' + esc(turno) + ' · ' + esc(lider) + '</span>' +
     '</a></li>';
   }
@@ -40,6 +46,7 @@ SPX.screens.colaboradores = (function () {
       '<section class="tela-colaboradores">' +
         '<h2>Colaboradores</h2>' +
         '<p id="colab-total" class="colab-total">' + esc(textoTotal(todos.length)) + '</p>' +
+        '<div id="colab-revisao"></div>' +
         '<form id="colab-filtros" class="colab-filtros" autocomplete="off" onsubmit="return false">' +
           '<div><label class="campo-rotulo" for="colab-nome">Filtrar pelo nome</label>' +
             '<input id="colab-nome" class="campo" type="search" placeholder="Digite parte do nome"></div>' +
@@ -75,9 +82,25 @@ SPX.screens.colaboradores = (function () {
       else dica.textContent = '';
     }
 
+    mostrarRevisao(raiz.querySelector('#colab-revisao'));
     raiz.querySelector('#colab-filtros').addEventListener('input', filtrar);
     raiz.querySelector('#colab-filtros').addEventListener('change', filtrar);
     filtrar();
+  }
+
+  // Só para responsável: o que veio da página reserva esperando revisão.
+  function mostrarRevisao(lugar) {
+    if (!SPX.pode('responsavel')) return;
+    SPX.data.contarPendencias().then(function (c) {
+      const novos = c.novos || 0;
+      const edicoes = c.edicoes || 0;
+      if (!novos && !edicoes) return;
+      const partes = [];
+      if (novos) partes.push(novos + (novos === 1 ? ' novo colaborador' : ' novos colaboradores'));
+      if (edicoes) partes.push(edicoes + (edicoes === 1 ? ' atualização' : ' atualizações'));
+      lugar.innerHTML = '<div class="revisao-chamada"><span>' + esc(partes.join(' e ')) + ' para revisar</span>' +
+        '<a href="#/revisao">Ver tudo →</a></div>';
+    }).catch(function () { /* sem a contagem, a lista continua */ });
   }
 
   function abrir(raiz) {

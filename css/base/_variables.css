@@ -18,6 +18,13 @@
   --pendencia-fundo: #ffedd5;
   --pendencia-borda: #c2410c;
   --pendencia-texto: #7c2d12;
+  /* revisão: novo (azul) e atualizado (amarelo) */
+  --novo-fundo: #dbeafe;
+  --novo-texto: #1e40af;
+  --novo-borda: #3b82f6;
+  --atualizado-fundo: #fef3c7;
+  --atualizado-texto: #854d0e;
+  --atualizado-borda: #d97706;
 
   /* medidas */
   --raio: 10px;

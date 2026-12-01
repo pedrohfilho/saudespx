@@ -88,9 +88,34 @@ async function nega(p, trecho) {
     await nega(D.buscar('ana'), 'Sem permissão para esta ação.');
   });
 
-  await teste('falha de rede vira mensagem clara', async () => {
+  await teste('revisão: chama as funções certas e valida antes de aprovar', async () => {
+    await D.contarPendencias(); await D.listarPendencias(); await D.descartarPendencia(4); await D.ultimaAtualizacao(7);
+    await D.aprovarPendencia(5, { nome: ' Ana  Souza ', turno: 'T1', contatos: [] });
+    assert.deepStrictEqual(chamadas.map(c => c.nome), ['contar_pendencias', 'listar_pendencias', 'descartar_pendencia', 'ultima_atualizacao', 'aprovar_pendencia']);
+    assert.deepStrictEqual(chamadas[2].args, { p_id: 4 });
+    assert.deepStrictEqual(chamadas[3].args, { p_id: 7 });
+    assert.strictEqual(chamadas[4].args.p_id, 5);
+    assert.strictEqual(chamadas[4].args.p_dados.nome, 'Ana Souza');
+    chamadas = [];
+    await nega(D.aprovarPendencia(5, { nome: '' }), 'nome');
+    assert.strictEqual(chamadas.length, 0);
+  });
+
+  await teste('banco fora do ar (rede, 5xx ou status 0) avisa o app e sugere a página reserva', async () => {
+    const avisos = [];
+    SPX.app = { avisarForaDoAr: (f) => avisos.push(f) };
     SPX.db = { rpc: () => Promise.reject(new TypeError('Failed to fetch')) };
-    await nega(D.obterFicha(1), 'Não foi possível falar com o servidor');
+    await nega(D.obterFicha(1), 'página reserva');
+    SPX.db = { rpc: () => Promise.resolve({ data: null, error: { message: 'TypeError: Failed to fetch' }, status: 0 }) };
+    await nega(D.obterFicha(1), 'página reserva');
+    SPX.db = { rpc: () => Promise.resolve({ data: null, error: { message: 'Service Unavailable' }, status: 503 }) };
+    await nega(D.obterFicha(1), 'página reserva');
+    SPX.db = { rpc: () => Promise.resolve({ data: null, error: { code: '42501', message: 'x' }, status: 401 }) };
+    await nega(D.obterFicha(1), 'Sem permissão');
+    SPX.db = { rpc: () => Promise.resolve({ data: { ok: 1 }, error: null, status: 200 }) };
+    await D.obterFicha(1);
+    assert.deepStrictEqual(avisos, [true, true, true, false, false]);
+    delete SPX.app;
   });
 
   console.log('\n' + ok + ' testes ok');

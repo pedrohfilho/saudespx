@@ -72,6 +72,31 @@ SPX.dataSupabase = (function () {
     // Histórico de um colaborador, do mais novo para o mais antigo.
     listarAtendimentos: function (idColaborador) {
       return SPX.rpc('listar_atendimentos', { p_id_colaborador: idColaborador });
+    },
+
+    // Quando e por quem o colaborador foi alterado pela última vez (só responsável).
+    ultimaAtualizacao: function (idColaborador) {
+      return SPX.rpc('ultima_atualizacao', { p_id: idColaborador });
+    },
+
+    // Revisão do que veio da página reserva (só responsável).
+    contarPendencias: function () {
+      return SPX.rpc('contar_pendencias');
+    },
+
+    listarPendencias: function () {
+      return SPX.rpc('listar_pendencias');
+    },
+
+    // Aprova com os dados revisados (mesmo formato e mesmas regras do cadastro).
+    aprovarPendencia: function (idPendencia, entrada) {
+      const r = SPX.regras.validarColaborador(entrada);
+      if (r.erro) return recusar(r.erro);
+      return SPX.rpc('aprovar_pendencia', { p_id: idPendencia, p_dados: r.dados });
+    },
+
+    descartarPendencia: function (idPendencia) {
+      return SPX.rpc('descartar_pendencia', { p_id: idPendencia });
     }
   };
 })();

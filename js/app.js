@@ -9,6 +9,8 @@ window.SPX = window.SPX || {};
     { nome: 'novo', padrao: /^\/novo$/, minimo: 'edicao', abrir: (raiz) => SPX.screens.cadastro(raiz) },
     { nome: 'busca', padrao: /^\/editar\/(\d+)$/, minimo: 'edicao', abrir: (raiz, id) => SPX.screens.cadastro(raiz, Number(id)) },
     { nome: 'colaboradores', padrao: /^\/colaboradores$/, minimo: 'leitura', abrir: (raiz) => SPX.screens.colaboradores(raiz) },
+    { nome: 'colaboradores', padrao: /^\/revisao$/, minimo: 'responsavel', abrir: (raiz) => SPX.screens.revisao(raiz) },
+    { nome: 'colaboradores', padrao: /^\/revisao\/(\d+)$/, minimo: 'responsavel', abrir: (raiz, id) => SPX.screens.revisao(raiz, Number(id)) },
     { nome: 'emergencia', padrao: /^\/emergencia$/, minimo: 'leitura', abrir: (raiz) => SPX.screens.emergencia(raiz) },
     { nome: 'acessos', padrao: /^\/acessos$/, minimo: 'responsavel', abrir: (raiz) => SPX.screens.acessos(raiz) }
   ];
@@ -93,10 +95,33 @@ window.SPX = window.SPX || {};
 
   function atualizarPedidos() {
     if (!SPX.pode('responsavel')) { pedidosEsperando = 0; desenharAvisoDePedidos(); return Promise.resolve(); }
+    atualizarRevisao();
     return SPX.acesso.listarPedidos().then(function (pedidos) {
       pedidosEsperando = pedidos.length;
       desenharAvisoDePedidos();
     }).catch(function () { /* se falhar, mantém o que já estava na tela */ });
+  }
+
+  // Cadastros e atualizações vindos da página reserva esperando revisão (só responsável):
+  // número ao lado de "Colaboradores" no menu.
+  function atualizarRevisao() {
+    const selo = porId('selo-revisao');
+    if (!SPX.pode('responsavel')) { selo.classList.add('oculto'); return Promise.resolve(); }
+    return SPX.data.contarPendencias().then(function (c) {
+      const total = (c.novos || 0) + (c.edicoes || 0);
+      selo.textContent = total;
+      selo.classList.toggle('oculto', total === 0);
+    }).catch(function () { /* sem a contagem, o resto continua */ });
+  }
+
+  // Faixa de "banco fora do ar", com o link da página reserva (se configurado).
+  function avisarForaDoAr(fora) {
+    porId('aviso-fora').classList.toggle('oculto', fora === false);
+  }
+
+  function linkReserva() {
+    const url = SPX.reserva && SPX.reserva.url;
+    return url ? '<a class="botao botao-secundario botao-largo" href="' + SPX.util.esc(url) + '" target="_blank" rel="noopener noreferrer">Abrir página reserva</a>' : '';
   }
 
   // Enquanto o app está aberto, olha de novo a cada minuto e quando a pessoa volta para a aba.
@@ -125,6 +150,7 @@ window.SPX = window.SPX || {};
         '<h2>Não foi possível entrar</h2>' +
         SPX.ui.mensagemErro(erro.message || String(erro)) +
         '<button id="tentar-de-novo" class="botao botao-largo" type="button">Tentar de novo</button>' +
+        linkReserva() +
       '</section>';
     porId('tentar-de-novo').addEventListener('click', entrar);
   }
@@ -158,7 +184,10 @@ window.SPX = window.SPX || {};
 
   function iniciar() {
     Credito.montar({ nome: 'Pedro Henrique', url: 'https://www.linkedin.com/in/pedro-henrique-211b70346' });
-    SPX.app = { atualizarPedidos };
+    SPX.app = { atualizarPedidos, atualizarRevisao, avisarForaDoAr };
+    const url = SPX.reserva && SPX.reserva.url;
+    if (url) porId('aviso-fora-link').href = url;
+    else porId('aviso-fora-link').classList.add('oculto');
     porId('topo-sair').addEventListener('click', function () { SPX.acesso.sair(); });
     window.addEventListener('hashchange', abrirTela);
     if (SPX.db) SPX.acesso.aoSair(entrar);
